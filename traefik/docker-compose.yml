@@ -1,0 +1,48 @@
+services:
+  traefik:
+    image: traefik:v3.6.7
+    container_name: traefik
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+
+
+    labels:
+      - "traefik.enable=true"
+
+      # Setup Auth Middleware
+      - "traefik.http.middlewares.logs-auth.basicauth.users=${USER_AUTH}"
+
+      # Setup Dashboard
+      - "traefik.http.routers.dashboard.rule=Host(`dashboard.${MAIN_DOMAIN}`)"
+      - "traefik.http.routers.dashboard.entrypoints=websecure"
+      - "traefik.http.routers.dashboard.middlewares=logs-auth"
+      - "traefik.http.routers.dashboard.service=api@internal"
+
+
+
+      
+      
+
+
+    ports:
+      - "80:80"
+      - "443:443"
+
+
+
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - ./letsencrypt:/letsencrypt
+      - /etc/localtime:/etc/localtime:ro
+      - ./traefik.yaml:/traefik.yaml:ro
+      - ./config.yaml:/config.yaml:ro
+      - ./logs:/var/log/traefik
+
+    networks:
+      - traefik_proxy
+
+networks:
+  traefik_proxy:
+    driver: bridge
+    name: traefik_proxy

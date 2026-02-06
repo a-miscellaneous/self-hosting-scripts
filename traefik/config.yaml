@@ -1,0 +1,16 @@
+http:
+  middlewares:    
+    default-security-headers:
+      headers:
+        customBrowserXSSValue: 0                            
+        contentTypeNosniff: true                          
+        forceSTSHeader: true                              
+        frameDeny: true                                   
+        referrerPolicy: "strict-origin-when-cross-origin"
+        stsIncludeSubdomains: true                        
+        stsPreload: true                                  
+        stsSeconds: 3153600      
+        browserXssFilter: true        
+        customRequestHeaders:
+          X-Forwarded-Proto: https  
+
