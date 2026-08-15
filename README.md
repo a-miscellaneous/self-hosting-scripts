@@ -1,14 +1,78 @@
-# Self Hosting Scripts
+# Self-hosting scripts
 
-A collection of docker-compose.yml files for self hosting various applications.
+Docker Compose stacks behind [Traefik](https://traefik.io/), one folder per app. Layout mirrors the live host layout under `/root/projects/<stack>/`.
 
-## Structure
-The core idea is to place `Traefik` in front of all applications, so that they can be accessed via subdomains. Each application gets its own directory with a `docker-compose.yml` file and a `README.md` file with instructions on how to set it up. This repository collects single file docker-compose.yml projects for various applications as well as a Traefik config and small dashboard service. 
+Repo: [a-miscellaneous/self-hosting-scripts](https://github.com/a-miscellaneous/self-hosting-scripts)
 
-## Usage
+## Model
 
+| Piece | Role |
+| --- | --- |
+| This git repo | Source of truth for `docker-compose.yml`, Traefik config, and setup notes |
+| Server `/root/projects/<stack>/` | Running copies + local `.env`, volumes, and app source builds |
+| Wildcard DNS `*.your.domain` → server | Lets every `Host(\`<app>.${MAIN_DOMAIN}\`)` get TLS via HTTP challenge |
 
-## List of applications:
-- [Simle Screenshare](https://github.com/fritz3n/Screenshare)
-    - A simple and self-hosted screen sharing application made by `fritz3n`. It allows you to share your screen with others without the need for any third-party services. Requires a git clone and replacing the original docker-compose.yml with the one provided in this repository.
-    
+**Do not commit secrets.** Each stack has `.env.example`. Copy to `.env` on the server only.
+
+## Boot order
+
+1. Point DNS A/AAAA (and `*.domain`) at the host.
+2. Start Traefik first (creates `traefik_proxy` network + ACME).
+3. Copy any other stack folder to `/root/projects/<name>/`, add `.env`, `docker compose up -d`.
+
+```bash
+# On the server (example)
+cd /root/projects/traefik
+cp .env.example .env   # set MAIN_DOMAIN + USER_AUTH
+docker compose up -d
+
+cd /root/projects/whoami
+cp .env.example .env
+docker compose up -d
+```
+
+## Traefik contract (every HTTP app)
+
+```yaml
+labels:
+  - "traefik.enable=true"
+  - "traefik.http.routers.APP.entrypoints=websecure"
+  - "traefik.http.routers.APP.rule=Host(`APP.${MAIN_DOMAIN}`)"
+  # if not port 80:
+  - "traefik.http.services.APP.loadbalancer.server.port=PORT"
+  # optional shared basic-auth middleware from Traefik stack:
+  - "traefik.http.routers.APP.middlewares=logs-auth"
+networks:
+  traefik_proxy:
+    external: true
+```
+
+Shared middleware `logs-auth` is defined on the Traefik container (basic auth from `USER_AUTH`).
+
+Validate before deploy:
+
+```bash
+cd /root/projects/APP && docker compose config
+```
+
+## Stacks
+
+| Folder | Subdomain | Notes |
+| --- | --- | --- |
+| [traefik/](traefik/) | `traefik.` | Reverse proxy + TLS + dashboard (auth) |
+| [whoami/](whoami/) | `whoami.` | Traefik smoke test |
+| [dockge/](dockge/) | `dockge.` | Stack UI; mounts `/root/projects` |
+| [glances/](glances/) | `glances.` | Host metrics (auth) |
+| [grafana/](grafana/) | `grafana.` | Dashboards (auth) |
+| [prometheus/](prometheus/) | `prometheus.` | Metrics (auth) |
+| [hub/](hub/) | `hub.` (+ apex → hub) | Link dashboard; **needs Next.js source** |
+| [screenshare/](screenshare/) | `screenshare.` | **Needs app source** (nginx + node) |
+| [minecraft/](minecraft/) | _(TCP 25565)_ | Direct port; not via Traefik |
+| [fieldrunners/](fieldrunners/) | `fieldrunners.` | Compose only — game lives in private repo |
+
+## Adding an app
+
+1. New folder `appsname/` with `docker-compose.yml`, `.env.example`, short `README.md`.
+2. Join `traefik_proxy`, set labels per contract above.
+3. On server: copy folder → set `.env` → `docker compose up -d --build`.
+4. Optionally add a tile on the hub (`hub` Next.js `subdomains` list + `public/<name>.svg`).

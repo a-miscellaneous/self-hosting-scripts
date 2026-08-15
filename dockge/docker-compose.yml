@@ -1,0 +1,23 @@
+services:
+  dockge:
+    image: louislam/dockge:1.5.0
+    container_name: dockge
+    restart: unless-stopped
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - ./data:/app/data
+      # Absolute path so Dockge sees every stack sibling
+      - /root/projects:/stacks
+    environment:
+      - DOCKGE_STACKS_DIR=/stacks
+      - DOCKGE_ENABLE_CONSOLE=true
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.dockge.entrypoints=websecure"
+      - "traefik.http.routers.dockge.rule=Host(`dockge.${MAIN_DOMAIN}`)"
+    networks:
+      - traefik_proxy
+
+networks:
+  traefik_proxy:
+    external: true

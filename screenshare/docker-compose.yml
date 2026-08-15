@@ -1,0 +1,30 @@
+services:
+  nginx:
+    build:
+      context: ./nginx
+      dockerfile: Dockerfile
+    container_name: screenshare-nginx
+    restart: unless-stopped
+    depends_on:
+      - nodejs
+    networks:
+      - ss-backend
+      - traefik_proxy
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.screenshare.entrypoints=websecure"
+      - "traefik.http.routers.screenshare.rule=Host(`screenshare.${MAIN_DOMAIN}`)"
+
+  nodejs:
+    container_name: screenshare-nodejs
+    build:
+      context: ./nodejs
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    networks:
+      - ss-backend
+
+networks:
+  traefik_proxy:
+    external: true
+  ss-backend:

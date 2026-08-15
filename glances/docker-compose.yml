@@ -1,0 +1,23 @@
+services:
+  glances:
+    image: nicolargo/glances:latest
+    container_name: glances
+    restart: unless-stopped
+    pid: host
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - /:/host:ro
+    environment:
+      - GLANCES_OPT=-w
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.glances.entrypoints=websecure"
+      - "traefik.http.routers.glances.rule=Host(`glances.${MAIN_DOMAIN}`)"
+      - "traefik.http.routers.glances.middlewares=logs-auth"
+      - "traefik.http.services.glances.loadbalancer.server.port=61208"
+    networks:
+      - traefik_proxy
+
+networks:
+  traefik_proxy:
+    external: true

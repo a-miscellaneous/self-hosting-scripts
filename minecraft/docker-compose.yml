@@ -1,0 +1,16 @@
+services:
+  minecraft:
+    image: itzg/minecraft-server:latest
+    container_name: minecraft
+    restart: unless-stopped
+    environment:
+      EULA: "TRUE"
+      VERSION: "1.21.11"
+      TYPE: "VANILLA"
+      ENABLE_RCON: "true"
+      RCON_PASSWORD: "${RCON_PASSWORD}"
+    ports:
+      - "25565:25565"
+    volumes:
+      - ./data/world:/data/world
+      - ./data/config:/data

@@ -1,0 +1,42 @@
+services:
+  nextjs:
+    build:
+      context: ./nextjs-hub
+      dockerfile: Dockerfile
+      args:
+        - NEXT_PUBLIC_MAIN_DOMAIN=${MAIN_DOMAIN}
+    container_name: nextjs-app
+    restart: unless-stopped
+    environment:
+      - NEXT_PUBLIC_MAIN_DOMAIN=${MAIN_DOMAIN}
+    networks:
+      - hub-backend
+    cpus: 1.0
+
+  nginx:
+    build:
+      context: ./nginx
+      dockerfile: Dockerfile
+    container_name: hub-nginx
+    restart: unless-stopped
+    depends_on:
+      - nextjs
+    networks:
+      - hub-backend
+      - traefik_proxy
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.hub.entrypoints=websecure"
+      - "traefik.http.routers.hub.rule=Host(`hub.${MAIN_DOMAIN}`)"
+      - "traefik.http.routers.hub-redirect.entrypoints=websecure"
+      - "traefik.http.routers.hub-redirect.tls=true"
+      - "traefik.http.routers.hub-redirect.rule=Host(`${MAIN_DOMAIN}`)"
+      - "traefik.http.routers.hub-redirect.middlewares=hub-redirect-middleware"
+      - "traefik.http.middlewares.hub-redirect-middleware.redirectregex.regex=^https?://(${MAIN_DOMAIN})/(.*)"
+      - "traefik.http.middlewares.hub-redirect-middleware.redirectregex.replacement=https://hub.${MAIN_DOMAIN}/$${2}"
+      - "traefik.http.middlewares.hub-redirect-middleware.redirectregex.permanent=true"
+
+networks:
+  traefik_proxy:
+    external: true
+  hub-backend:
