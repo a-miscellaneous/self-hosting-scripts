@@ -1,11 +1,8 @@
 # Screenshare
 
-Self-hosted screenshare (nginx + node). Originally based on a `fritz3n` screenshare app.
+Self-hosted screenshare (nginx + node). Originally based on [fritz3n/Screenshare](https://github.com/fritz3n/Screenshare).
 
-**Status: compose template only.** Needs:
-
-- `./nginx/`
-- `./nodejs/`
+App source + Traefik wrap: [a-miscellaneous/screenshare](https://github.com/a-miscellaneous/screenshare) (private).
 
 Deployed on the server under `/root/projects/screenshare/`.
 
