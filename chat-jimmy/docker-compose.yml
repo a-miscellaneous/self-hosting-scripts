@@ -1,0 +1,26 @@
+# Same Traefik contract as chat_jimmy/docker-compose.yml.
+# Build context must be the full Rust wrapper tree (not this scripts repo alone).
+services:
+  chat-jimmy-wrapper:
+    build: .
+    image: chat-jimmy-wrapper:local
+    container_name: chatjimmy
+    restart: unless-stopped
+    environment:
+      HOST: "0.0.0.0"
+      PORT: "8080"
+      UPSTREAM_BASE_URL: "https://chatjimmy.ai"
+      UPSTREAM_TIMEOUT_SECS: "120"
+      DEFAULT_MODEL: "llama3.1-8B"
+    networks:
+      - traefik_proxy
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.chatjimmy.entrypoints=websecure"
+      - "traefik.http.routers.chatjimmy.rule=Host(`chatjimmy.${MAIN_DOMAIN}`)"
+      - "traefik.http.services.chatjimmy.loadbalancer.server.port=8080"
+      - "traefik.docker.network=traefik_proxy"
+
+networks:
+  traefik_proxy:
+    external: true
