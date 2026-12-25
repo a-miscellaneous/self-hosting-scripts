@@ -70,6 +70,7 @@ cd /root/projects/APP && docker compose config
 | [minecraft/](minecraft/) | _(TCP 25565)_ | Direct port; not via Traefik |
 | [fieldrunners/](fieldrunners/) | `fieldrunners.` | Compose only — game lives in private repo |
 | [chat-jimmy/](chat-jimmy/) | `chatjimmy.` | Compose only — Rust wrapper in `chat_jimmy` repo |
+| [gods-eye-view/](gods-eye-view/) | `godseye.` | Compose only — app lives in `gods-eye-view` repo |
 
 ## Adding an app
 

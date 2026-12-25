@@ -1,0 +1,27 @@
+# Same Traefik contract as gods-eye-view/docker-compose.yml.
+# Build context must be the full app tree (not this scripts repo alone).
+services:
+  gods-eye-view:
+    build: .
+    image: gods-eye-view:local
+    container_name: godseye
+    restart: unless-stopped
+    init: true
+    env_file:
+      - .env
+    environment:
+      HOST: "0.0.0.0"
+      PORT: "4173"
+      OPENSKY_AUTH_MODE: "${OPENSKY_AUTH_MODE:-anon}"
+    networks:
+      - traefik_proxy
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.godseye.entrypoints=websecure"
+      - "traefik.http.routers.godseye.rule=Host(`godseye.${MAIN_DOMAIN}`)"
+      - "traefik.http.services.godseye.loadbalancer.server.port=4173"
+      - "traefik.docker.network=traefik_proxy"
+
+networks:
+  traefik_proxy:
+    external: true
